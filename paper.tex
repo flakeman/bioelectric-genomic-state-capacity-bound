@@ -1,0 +1,110 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{listings}
+\usepackage{hyperref}
+
+\title{Bioelectric Genomic State Capacity Bound}
+\author{Vladimir Kulanov}
+\date{}
+
+\newtheorem{theorem}{Theorem}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A model may assign at most $2^n$ distinguishable bioelectric states and at most $2^m$ distinguishable genomic states. The number of bioelectric--genomic state pairs is then at most $2^{n+m}$. This paper states the bound, gives its elementary counting proof, and presents a Lean 4 formalization. The result is a capacity bound: it does not claim that every pair is biologically realizable, equally likely, or functionally distinct.
+\end{abstract}
+
+\section{Introduction \& Motivation}
+
+Bioelectric signaling and genomic regulation can each contribute to the description of a biological system's state. Bioelectric phenomena provide a motivation for considering electrical state variables alongside genomic ones \cite{levin2014}. Before making mechanistic claims about their interaction, it is useful to establish what follows from upper bounds on their respective numbers of distinguishable states.
+
+The question addressed here is purely combinatorial. If the bioelectric description has capacity at most $n$ binary digits and the genomic description has capacity at most $m$ binary digits, how many joint descriptions can there be? The answer is at most $2^{n+m}$. Capacity in this sense concerns the size of a state space, not the information conveyed by a particular probability distribution; the latter requires additional assumptions of the kind distinguished in information theory \cite{shannon1948}.
+
+\section{Mathematical Model \& Definitions}
+
+Let $\mathcal{B}$ be a finite set of distinguishable bioelectric states and $\mathcal{G}$ a finite set of distinguishable genomic states. Write
+$$
+B = |\mathcal{B}|,\qquad G = |\mathcal{G}|.
+$$
+Let $n,m\in\mathbb{N}$ be nonnegative integer capacity parameters, and assume
+$$
+B\leq 2^n,\qquad G\leq 2^m.
+$$
+The parameters are \emph{upper-bound exponents}; this model does not require that a physical state be implemented by an array of binary switches.
+
+The unconstrained space of joint descriptions is the Cartesian product $\mathcal{B}\times\mathcal{G}$, whose cardinality is $BG$. If biological constraints permit only a subset
+$$
+\mathcal{R}\subseteq\mathcal{B}\times\mathcal{G},
+$$
+then $|\mathcal{R}|\leq BG$. Thus bounding the full product also bounds any such realizable repertoire. No probabilistic independence assumption is involved.
+
+\section{Main Theorem \& Proof Sketch}
+
+\begin{theorem}[Bioelectric genomic state capacity bound]
+For all $B,G,n,m\in\mathbb{N}$, if $B\leq 2^n$ and $G\leq 2^m$, then
+$$
+BG\leq 2^{n+m}.
+$$
+\end{theorem}
+
+\begin{proof}
+Multiplication of inequalities in $\mathbb{N}$ gives
+$$
+BG\leq 2^n2^m.
+$$
+The exponent-addition identity $2^n2^m=2^{n+m}$ yields the result.
+\end{proof}
+
+Consequently, in the set-based model, $|\mathcal{R}|\leq 2^{n+m}$. Equality in the theorem is attainable when $B=2^n$ and $G=2^m$; equality for a realizable repertoire additionally requires every pair in $\mathcal{B}\times\mathcal{G}$ to be realizable.
+
+\section{Formalization Architecture in Lean 4}
+
+The formal theorem uses natural numbers throughout. Its inputs are the two state counts, the two capacity exponents, and proofs of the component bounds. The proof first applies monotonicity of natural-number multiplication and then rewrites the product of powers using exponent addition. A complete \texttt{Proof.lean} file, in a Lean 4 project with a compatible Mathlib dependency, is:
+
+\begin{lstlisting}[basicstyle=\ttfamily\small,breaklines=true]
+import Mathlib
+
+theorem bioelectric_genomic_state_capacity_bound
+    (B G n m : Nat)
+    (hB : B ≤ 2 ^ n)
+    (hG : G ≤ 2 ^ m) :
+    B * G ≤ 2 ^ (n + m) := by
+  calc
+    B * G ≤ (2 ^ n) * (2 ^ m) := Nat.mul_le_mul hB hG
+    _ = 2 ^ (n + m) := (Nat.pow_add 2 n m).symm
+\end{lstlisting}
+
+The declaration formalizes the numerical implication exactly. Its biological interpretation depends on the modeling premise that $B$ and $G$ count the intended distinguishable states. Lean 4 provides the proof-checking setting \cite{lean4}.
+
+\section{Examples \& Limitations}
+
+If $B=3$, $G=5$, $n=2$, and $m=3$, the hypotheses hold because $3\leq4$ and $5\leq8$. The theorem gives $15\leq32$. The upper bound need not be tight.
+
+The theorem does not establish how states should be distinguished experimentally, whether a genomic description captures all relevant regulatory variables, or whether all bioelectric--genomic pairs can occur. It does not estimate an entropy, a signaling rate, or a causal effect. Correlations and biological constraints may reduce the realizable count below $BG$, but they cannot increase it above the stated product bound under the model's definitions.
+
+\section{Verification \& Reproducibility}
+
+Save the displayed Lean source as \texttt{Proof.lean} in a Lean 4 project whose compatible Mathlib dependency is installed and whose build configuration includes that file. From the project root, run:
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+lake build
+\end{lstlisting}
+The file contains zero \texttt{sorry} declarations. Successful compilation checks the stated theorem against the project's Lean kernel and library environment. For a project whose default build target does not include \texttt{Proof.lean}, the file can be checked directly with \texttt{lake env lean Proof.lean}.
+
+\begin{thebibliography}{9}
+
+\bibitem{shannon1948}
+C.~E. Shannon, ``A Mathematical Theory of Communication,'' \emph{Bell System Technical Journal}, vol.~27, pp.~379--423 and 623--656, 1948.
+
+\bibitem{levin2014}
+M. Levin, ``Molecular bioelectricity: How endogenous voltage potentials control cell behavior and instruct pattern regulation in vivo,'' \emph{Molecular Biology of the Cell}, vol.~25, no.~24, pp.~3835--3850, 2014.
+
+\bibitem{lean4}
+L. de Moura and S. Ullrich, ``The Lean 4 Theorem Prover and Programming Language,'' in \emph{Automated Deduction--CADE 28}, Lecture Notes in Computer Science, vol.~12699, pp.~625--635, Springer, 2021.
+
+\end{thebibliography}
+
+\end{document}
